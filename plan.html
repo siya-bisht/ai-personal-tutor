@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Study Plan | TutorAI</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f3ff;
+            color: #25213b;
+            margin: 0;
+            padding: 35px 20px;
+        }
+
+        main {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 16px;
+        }
+
+        h1, h2 {
+            color: #7655ef;
+        }
+
+        .lesson {
+            background: #f5f3ff;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 10px;
+        }
+
+        a {
+            color: #7655ef;
+        }
+    </style>
+</head>
+
+<body>
+    
+<nav class="main-nav">
+    <a href="/">Home</a>
+    <a href="/tracker">Study Tracker</a>
+    <a href="/tutor">AI Tutor</a>
+    <a href="/resources">Learning Resources</a>
+    <a href="/flashcards">🗂️ Smart Flashcards</a>
+
+</nav>
+
+<style>
+    .main-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+        padding: 18px;
+        background: #273469;
+    }
+
+    .main-nav a {
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .main-nav a:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<main>
+    <h1>Your Personalized Study Plan ✨</h1>
+
+    <section class="card">
+        <h2>Your learning goal</h2>
+        <p><strong>Topic:</strong> {{ goal }}</p>
+        <p><strong>Current level:</strong> {{ level }}</p>
+        <p><strong>Available time:</strong> {{ duration }}</p>
+    </section>
+
+    <section class="card">
+        <h2>Your learning roadmap</h2>
+
+        {% for lesson in lessons %}
+        <div class="lesson">
+            <h3>{{ lesson.title }}</h3>
+            <p>{{ lesson.description }}</p>
+        </div>
+        {% endfor %}
+        
+    </section>
+    
+
+    <a href="/">← Back to home</a>
+</main>
+</body>
+</html>

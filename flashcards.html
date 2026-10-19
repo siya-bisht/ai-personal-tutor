@@ -1,0 +1,381 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Flashcards | AI Personal Tutor</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #243047;
+            margin: 0;
+            padding: 30px 16px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        h1, .subtitle {
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #68748a;
+            margin-bottom: 28px;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 15px #24304710;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd3e0;
+            border-radius: 8px;
+            font: inherit;
+            margin-bottom: 16px;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        button, .back-link {
+            display: inline-block;
+            background: #5b5bd6;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 15px;
+        }
+
+        button:hover, .back-link:hover {
+            background: #4444b8;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .flashcard {
+            min-height: 190px;
+            border: 2px solid #dedffc;
+            border-radius: 14px;
+            padding: 25px;
+            margin-top: 18px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: #fafaff;
+        }
+
+        .flashcard:focus-visible {
+            outline: 3px solid #5b5bd6;
+        }
+
+        .card-label {
+            color: #5b5bd6;
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        #card-text {
+            font-size: 20px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .secondary {
+            background: #e9eaf8;
+            color: #34347d;
+        }
+
+        .secondary:hover {
+            background: #d8daf2;
+        }
+
+        #status {
+            margin-top: 14px;
+            color: #68748a;
+            white-space: pre-wrap;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <h1>🗂️ Smart Flashcards</h1>
+        <p class="subtitle">
+            Turn any study topic into cards for quick revision.
+        </p>
+
+        <section class="panel">
+            <form id="flashcard-form">
+                <label for="topic">What do you want to study?</label>
+                <input
+                    id="topic"
+                    name="topic"
+                    type="text"
+                    placeholder="e.g. Neural Networks"
+                    maxlength="200"
+                    required
+                >
+
+                <label for="notes">Study notes (optional)</label>
+                <textarea
+                    id="notes"
+                    name="notes"
+                    placeholder="Paste your notes here, or leave this empty to generate cards from your topic."
+                    maxlength="6000"
+                ></textarea>
+
+                <label for="card-count">Number of cards</label>
+                <input
+                    id="card-count"
+                    name="card-count"
+                    type="number"
+                    min="3"
+                    max="10"
+                    value="5"
+                    required
+                >
+
+                <button id="generate-button" type="submit">
+                    Generate Flashcards
+                </button>
+            </form>
+
+            <p id="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section id="study-section" class="panel hidden" hidden>
+            <h2 id="deck-title">Your Flashcards</h2>
+            <p id="card-counter">Card 1 of 5</p>
+
+            <div
+                id="flashcard"
+                class="flashcard"
+                role="button"
+                tabindex="0"
+                aria-label="Flashcard. Activate to reveal the answer."
+            >
+                <span id="card-label" class="card-label">Question</span>
+                <span id="card-text">Your question appears here.</span>
+            </div>
+
+            <p style="text-align:center; color:#68748a">
+                Click the card to reveal the answer.
+            </p>
+
+            <div class="controls">
+                <button id="previous-button" class="secondary" type="button">
+                    Previous
+                </button>
+                <button id="flip-button" type="button">
+                    Reveal Answer
+                </button>
+                <button id="next-button" class="secondary" type="button">
+                    Next
+                </button>
+            </div>
+        </section>
+
+        <a class="back-link" href="/">← Back to Home</a>
+    </main>
+
+    <script>
+        let cards = [];
+        let currentIndex = 0;
+        let showingAnswer = false;
+
+        const form = document.getElementById("flashcard-form");
+        const topicInput = document.getElementById("topic");
+        const notesInput = document.getElementById("notes");
+        const countInput = document.getElementById("card-count");
+        const status = document.getElementById("status");
+        const studySection = document.getElementById("study-section");
+        const cardLabel = document.getElementById("card-label");
+        const cardText = document.getElementById("card-text");
+        const cardCounter = document.getElementById("card-counter");
+        const deckTitle = document.getElementById("deck-title");
+        const flashcard = document.getElementById("flashcard");
+
+        const generateBtn = document.getElementById("generate-button");
+        const flipBtn = document.getElementById("flip-button");
+        const nextBtn = document.getElementById("next-button");
+        const prevBtn = document.getElementById("previous-button");
+
+        function displayCard() {
+            if (!cards.length) return;
+
+            const card = cards[currentIndex];
+
+            cardLabel.textContent = showingAnswer ? "Answer" : "Question";
+            cardText.textContent = showingAnswer
+                ? card.answer
+                : card.question;
+
+            cardCounter.textContent =
+                `Card ${currentIndex + 1} of ${cards.length}`;
+
+            flipBtn.textContent = showingAnswer
+                ? "Show Question"
+                : "Reveal Answer";
+
+            flashcard.setAttribute(
+                "aria-label",
+                showingAnswer
+                    ? "Flashcard answer. Activate to show the question."
+                    : "Flashcard question. Activate to reveal the answer."
+            );
+        }
+
+        function flipCard() {
+            if (!cards.length) return;
+
+            showingAnswer = !showingAnswer;
+            displayCard();
+        }
+
+        // Prevent the browser from submitting the form as a normal GET request.
+        form.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const topic = topicInput.value.trim();
+            const notes = notesInput.value.trim();
+            const count = Number(countInput.value);
+
+            if (!topic) {
+                status.textContent = "Please enter a topic first.";
+                topicInput.focus();
+                return;
+            }
+
+            if (!Number.isInteger(count) || count < 3 || count > 10) {
+                status.textContent = "Please choose between 3 and 10 cards.";
+                countInput.focus();
+                return;
+            }
+
+            status.textContent = "AI is creating your flashcards. This may take a minute...";
+            generateBtn.disabled = true;
+            studySection.hidden = true;
+            studySection.classList.add("hidden");
+
+            try {
+                const response = await fetch("/generate-flashcards", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        topic: topic,
+                        notes: notes,
+                        count: count
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Flashcard generation failed.");
+                }
+
+                if (!Array.isArray(data.cards) || data.cards.length === 0) {
+                    throw new Error("The AI did not return any flashcards. Please try again.");
+                }
+
+                cards = data.cards;
+                currentIndex = 0;
+                showingAnswer = false;
+
+                deckTitle.textContent = `Flashcards: ${topic}`;
+                displayCard();
+
+                studySection.hidden = false;
+                studySection.classList.remove("hidden");
+
+                status.textContent = `Success! ${cards.length} flashcards generated.`;
+
+            } catch (error) {
+                console.error("Flashcard generation error:", error);
+                status.textContent = error.message ||
+                    "Something went wrong. Please try again.";
+            } finally {
+                generateBtn.disabled = false;
+            }
+        });
+
+        flipBtn.addEventListener("click", flipCard);
+
+        flashcard.addEventListener("click", flipCard);
+
+        flashcard.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                flipCard();
+            }
+        });
+
+        nextBtn.addEventListener("click", function() {
+            if (!cards.length) return;
+
+            currentIndex = (currentIndex + 1) % cards.length;
+            showingAnswer = false;
+            displayCard();
+        });
+
+        prevBtn.addEventListener("click", function() {
+            if (!cards.length) return;
+
+            currentIndex =
+                (currentIndex - 1 + cards.length) % cards.length;
+
+            showingAnswer = false;
+            displayCard();
+        });
+    </script>
+</body>
+</html>
+```

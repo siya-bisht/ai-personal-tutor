@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Personal Tutor</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f3ff;
+            color: #25213b;
+        }
+
+        header {
+            background: #ffffff;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e9e5f5;
+        }
+
+        header h2 {
+            color: #6d4aff;
+            margin: 0;
+        }
+
+        .hero {
+            max-width: 850px;
+            margin: 85px auto;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #e8e0ff;
+            color: #6541d9;
+            padding: 9px 15px;
+            border-radius: 25px;
+            font-size: 14px;
+        }
+
+        h1 {
+            font-size: clamp(34px, 6vw, 55px);
+            line-height: 1.15;
+            margin: 25px 0 15px;
+        }
+
+        h1 span {
+            color: #7655ef;
+        }
+
+        .description {
+            color: #716d83;
+            line-height: 1.8;
+            max-width: 600px;
+            margin: 0 auto 30px;
+        }
+
+        .form-card {
+            background: white;
+            max-width: 560px;
+            margin: 35px auto;
+            padding: 28px;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px #32205b12;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 18px 0 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ded9ed;
+            border-radius: 9px;
+            font-size: 15px;
+            background: white;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 15px;
+            background: #7655ef;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #6040d4;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #89839c;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h2>✦ TutorAI</h2>
+        <span>Your personal learning companion</span>
+    </header>
+
+    <main class="hero">
+        <div class="tag">✦ Learning made personal</div>
+
+        <h1>Learn smarter with your <span>AI tutor.</span></h1>
+
+        <p class="description">
+            Tell us what you want to learn. Your personal tutor
+            will help you plan your learning journey, understand
+            difficult concepts, and build confidence one step at a time.
+        </p>
+
+        <section class="form-card">
+            <h2>Let's personalize your learning</h2>
+            <p>Start by telling us a little about your goal.</p>
+
+            <form action="/plan" method="POST">
+                <label for="goal">What do you want to learn?</label>
+                <input
+                    type="text"
+                    id="goal"
+                    name="goal"
+                    placeholder="e.g. Machine Learning"
+                    required
+                >
+
+                <label for="level">Your current level</label>
+                <select id="level" name="level" required>
+                    <option value="">Choose your level</option>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                </select>
+
+                <label for="duration">How much time do you have?</label>
+                <select id="duration" name="duration" required>
+                    <option value="">Choose a duration</option>
+                    <option value="7 days">7 days</option>
+                    <option value="30 days">30 days</option>
+                    <option value="60 days">60 days</option>
+                    <option value="90 days">90 days</option>
+                </select>
+
+                <button type="submit">Create my learning plan →</button>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+        TutorAI — Your journey, your pace, your potential.
+    </footer>
+    
+<div style="text-align: center; margin: 25px;">
+    
+       style="display: inline-block; background: #5b5bd6; color: white;
+       padding: 14px 22px; border-radius: 10px; text-decoration: none;
+       font-weight: bold;">
+        🗂️ Smart Flashcards
+    
+</div>
+
+</body>
+</html>

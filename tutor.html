@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tutor | TutorAI</title>
+    <p>
+    Need more learning material?
+    <a href="/resources">Explore external learning resources</a>
+</p>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f3ff;
+            color: #25213b;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        header a {
+            color: #7655ef;
+        }
+
+        main {
+            max-width: 750px;
+            margin: 35px auto;
+            padding: 15px;
+        }
+
+        #chat {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            min-height: 300px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            margin: 12px 0;
+            border-radius: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .user {
+            background: #e8e0ff;
+            margin-left: 40px;
+        }
+
+        .bot {
+            background: #f2f2f7;
+            margin-right: 40px;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid #ded9ed;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #7655ef;
+            color: white;
+            border: none;
+            padding: 14px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    
+<nav class="main-nav">
+    <a href="/">Home</a>
+    <a href="/tracker">Study Tracker</a>
+    <a href="/tutor">AI Tutor</a>
+    <a href="/resources">Learning Resources</a>
+</nav>
+
+<style>
+    .main-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+        padding: 18px;
+        background: #273469;
+    }
+
+    .main-nav a {
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .main-nav a:hover {
+        text-decoration: underline;
+    }
+</style>
+
+    <header>
+        <h2>✦ TutorAI</h2>
+        <a href="/">Back to Home</a>
+    </header>
+
+    <main>
+        <h1>Your AI Tutor 💜</h1>
+        <p>Ask questions, explore concepts, and learn at your own pace.</p>
+
+        <section id="chat" aria-live="polite">
+            <div class="message bot">
+                Hi! I'm your study assistant. What would you like to learn today?
+            </div>
+        </section>
+
+        <form id="chat-form">
+            <input
+                id="question"
+                type="text"
+                placeholder="Ask your tutor a question..."
+                maxlength="1000"
+                required
+            >
+            <button type="submit">Send</button>
+        </form>
+    </main>
+
+    <script>
+        const form = document.getElementById("chat-form");
+        const input = document.getElementById("question");
+        const chat = document.getElementById("chat");
+
+        form.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const question = input.value.trim();
+            if (!question) return;
+
+            addMessage(question, "user");
+            input.value = "";
+
+            const waiting = addMessage("Thinking...", "bot");
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ question: question })
+                });
+
+                const data = await response.json();
+
+                   if (!response.ok) {
+                     waiting.textContent =
+                        data.error || `Server error: ${response.status}`;
+                } else {
+                   waiting.textContent =
+                        data.reply || data.error || "No reply received.";
+                }
+            } catch (error) {
+                waiting.textContent = "Could not connect. Please try again.";
+            }
+        });
+
+        function addMessage(text, type) {
+            const message = document.createElement("div");
+            message.className = "message " + type;
+            message.textContent = text;
+            chat.appendChild(message);
+            chat.scrollTop = chat.scrollHeight;
+            return message;
+        }
+    </script>
+</body>
+</html>

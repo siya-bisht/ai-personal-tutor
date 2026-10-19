@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning Resources | AI Personal Tutor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f0ff;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+        }
+
+        h1 { color: #6546a5; }
+
+        input, button {
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 90%;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background: #6546a5;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .resource {
+            padding: 14px;
+            margin-top: 12px;
+            background: #f4f0ff;
+            border-radius: 8px;
+        }
+
+        a { color: #6546a5; }
+    </style>
+</head>
+<body>
+    
+<nav class="main-nav">
+    <a href="/">Home</a>
+    <a href="/tracker">Study Tracker</a>
+    <a href="/tutor">AI Tutor</a>
+    <a href="/resources">Learning Resources</a>
+</nav>
+
+<style>
+    .main-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+        padding: 18px;
+        background: #273469;
+    }
+
+    .main-nav a {
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .main-nav a:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="container">
+    <h1>Find Learning Resources</h1>
+    <p>What do you want to learn today?</p>
+
+    <form action="/resources" method="POST">
+        <input
+            type="text"
+            name="subject"
+            placeholder="e.g. Python, SQL, Machine Learning"
+            value="{{ subject }}"
+            required
+        >
+        <br>
+        <button type="submit">Find Resources</button>
+    </form>
+
+    {% if subject %}
+        <h2>Resources for {{ subject }}</h2>
+
+        {% for resource in resources %}
+            <div class="resource">
+                <a href="{{ resource.url }}" target="_blank"
+                   rel="noopener noreferrer">
+                    <strong>{{ resource.name }}</strong>
+                </a>
+                <p>{{ resource.description }}</p>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <p><a href="/">Back to Home</a></p>
+</div>
+</body>
+</html>
