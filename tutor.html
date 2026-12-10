@@ -5,28 +5,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Tutor | TutorAI</title>
-    <p>
-    Need more learning material?
-    <a href="/resources">Explore external learning resources</a>
-</p>
-
-    <style>
-        body {
+<style>
+        html, body {
+            min-height: 100%;
             margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5f3ff;
-            color: #25213b;
+            background: #070b16 !important;
+            color: #eaf3ff !important;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
         }
 
         header {
-            background: white;
+            background: #0a1222 !important;
+            color: #eaf3ff !important;
             padding: 20px;
             text-align: center;
+            border-bottom: 1px solid rgba(120,177,255,.18);
         }
 
-        header a {
-            color: #7655ef;
-        }
+        header a { color: #66caff !important; }
 
         main {
             max-width: 750px;
@@ -35,10 +31,12 @@
         }
 
         #chat {
-            background: white;
+            background: linear-gradient(145deg, #14223a, #0d182a) !important;
+            color: #eaf3ff !important;
             border-radius: 16px;
             padding: 20px;
             min-height: 300px;
+            border: 1px solid rgba(120,177,255,.18);
         }
 
         .message {
@@ -79,12 +77,13 @@
         }
 
         button {
-            background: #7655ef;
-            color: white;
+            background: linear-gradient(110deg, #24c8ec, #2787ff) !important;
+            color: #031321 !important;
             border: none;
             padding: 14px 18px;
             border-radius: 10px;
             cursor: pointer;
+            font-weight: 750;
         }
     </style>
     <link rel="stylesheet" href="/static/tutorai.css">\n<style>.sidebar-logout{margin-top:auto}.sidebar-logout button{width:100%;padding:11px;background:rgba(35,139,255,.12);color:#cfeaff;border:1px solid rgba(61,178,255,.25);border-radius:10px;cursor:pointer}.sidebar-logout button:hover{background:rgba(35,139,255,.24)}</style>
