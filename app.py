@@ -13,6 +13,9 @@ from urllib.parse import quote_plus
 # HTML files are currently stored in the repository root.
 app = Flask(__name__, template_folder=".")
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-this-secret-key")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("RENDER") == "true"
 login_manager = LoginManager()
 login_manager.login_view = "login"
 login_manager.login_message = "Please log in to access your learning workspace."
@@ -142,7 +145,7 @@ def register():
         confirm_password = request.form.get("confirm_password", "")
         if not name or len(name) > 80:
             flash("Please enter your name (up to 80 characters).", "error")
-        elif not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", email) or len(email) > 254:
+        elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 254:
             flash("Please enter a valid email address.", "error")
         elif len(password) < 8 or len(password) > 128:
             flash("Your password must be between 8 and 128 characters.", "error")
