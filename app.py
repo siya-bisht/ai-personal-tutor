@@ -2,7 +2,6 @@ from flask import Flask, render_template, request, jsonify, redirect, url_for, f
 from pathlib import Path
 from datetime import date, timedelta
 import sqlite3
-import psycopg
 import requests
 import uuid
 import os
@@ -36,10 +35,8 @@ def load_user(user_id):
 
 # ---------------- CONFIGURATION ----------------
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DATABASE = Path(os.environ.get("DATABASE_PATH", str(Path(app.root_path) / "study_tracker.db")))
-if not DATABASE_URL:
-    DATABASE.parent.mkdir(parents=True, exist_ok=True)
+DATABASE.parent.mkdir(parents=True, exist_ok=True)
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 OLLAMA_MODEL = "llama3.2:3b"
@@ -91,120 +88,39 @@ def get_ai_response(messages, json_mode=False, timeout=120):
 
 # ---------------- DATABASE ----------------
 
-class HybridRow(dict):
-    """A database row accessible by both column name and numeric position."""
-    def __getitem__(self, key):
-        if isinstance(key, int):
-            return list(self.values())[key]
-        return super().__getitem__(key)
-
-
-def hybrid_row(cursor):
-    column_names = [column.name for column in cursor.description]
-    def make_row(values):
-        return HybridRow(zip(column_names, values))
-    return make_row
-
-
-class DatabaseConnection:
-    """Small compatibility layer so existing ?-placeholder queries work on both databases."""
-    def __init__(self, connection, is_postgres):
-        self.connection = connection
-        self.is_postgres = is_postgres
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        try:
-            if exc_type is None:
-                self.connection.commit()
-            else:
-                self.connection.rollback()
-        finally:
-            self.connection.close()
-        return False
-
-    def execute(self, query, parameters=()):
-        if self.is_postgres:
-            query = query.replace("?", "%s")
-        return self.connection.execute(query, parameters)
-
-
 def get_db():
-    if DATABASE_URL:
-        connection = psycopg.connect(
-            DATABASE_URL,
-            row_factory=hybrid_row,
-            sslmode="require",
-            connect_timeout=15
-        )
-        return DatabaseConnection(connection, is_postgres=True)
-
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
-    return DatabaseConnection(connection, is_postgres=False)
+    return connection
 
 
 def init_db():
     with get_db() as db:
-        if DATABASE_URL:
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id BIGSERIAL PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    email TEXT NOT NULL UNIQUE,
-                    password_hash TEXT NOT NULL,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS study_logs (
-                    id BIGSERIAL PRIMARY KEY,
-                    user_id BIGINT REFERENCES users(id),
-                    subject TEXT NOT NULL,
-                    topic TEXT NOT NULL,
-                    study_date TEXT NOT NULL,
-                    minutes INTEGER NOT NULL,
-                    status TEXT NOT NULL,
-                    notes TEXT DEFAULT ''
-                )
-            """)
-            db.execute("""
-                ALTER TABLE study_logs
-                ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES users(id)
-            """)
-            db.execute("""
-                CREATE INDEX IF NOT EXISTS idx_study_logs_user_id
-                ON study_logs(user_id)
-            """)
-        else:
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT NOT NULL,
-                    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                    password_hash TEXT NOT NULL,
-                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS study_logs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER,
-                    subject TEXT NOT NULL,
-                    topic TEXT NOT NULL,
-                    study_date TEXT NOT NULL,
-                    minutes INTEGER NOT NULL,
-                    status TEXT NOT NULL,
-                    notes TEXT DEFAULT '',
-                    FOREIGN KEY (user_id) REFERENCES users(id)
-                )
-            """)
-            columns = {row["name"] for row in db.execute("PRAGMA table_info(study_logs)").fetchall()}
-            if "user_id" not in columns:
-                db.execute("ALTER TABLE study_logs ADD COLUMN user_id INTEGER REFERENCES users(id)")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_study_logs_user_id ON study_logs(user_id)")
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS study_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                subject TEXT NOT NULL,
+                topic TEXT NOT NULL,
+                study_date TEXT NOT NULL,
+                minutes INTEGER NOT NULL,
+                status TEXT NOT NULL,
+                notes TEXT DEFAULT '',
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        """)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(study_logs)").fetchall()}
+        if "user_id" not in columns:
+            db.execute("ALTER TABLE study_logs ADD COLUMN user_id INTEGER REFERENCES users(id)")
 
 
 # Initialize the database when Gunicorn imports this application.
@@ -241,14 +157,14 @@ def register():
             try:
                 with get_db() as db:
                     cursor = db.execute(
-                        "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?) RETURNING id",
+                        "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
                         (name, email, generate_password_hash(password))
                     )
-                    user_id = cursor.fetchone()[0]
+                    user_id = cursor.lastrowid
                 login_user(User(user_id, name, email))
                 flash("Your account has been created. Welcome to TutorAI!", "success")
                 return redirect(url_for("tracker"))
-            except (sqlite3.IntegrityError, psycopg.IntegrityError):
+            except sqlite3.IntegrityError:
                 flash("An account with this email already exists. Please log in.", "error")
     return render_template("register.html")
 
@@ -261,7 +177,7 @@ def login():
         password = request.form.get("password", "")
         with get_db() as db:
             row = db.execute(
-                "SELECT id, name, email, password_hash FROM users WHERE LOWER(email) = LOWER(?)",
+                "SELECT id, name, email, password_hash FROM users WHERE email = ? COLLATE NOCASE",
                 (email,)
             ).fetchone()
         from werkzeug.security import check_password_hash
