@@ -306,7 +306,7 @@ def flashcards():
 @app.route("/plan", methods=["GET", "POST"])
 def create_plan():
     if request.method == "GET":
-        return redirect("/#study-plan")
+        return render_template("study_plan.html")
 
     goal = request.form.get("goal", "").strip()
     level = request.form.get("level", "")
