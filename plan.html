@@ -45,24 +45,14 @@
     <link rel="stylesheet" href="/static/tutorai.css">\n<style>.sidebar-logout{margin-top:auto}.sidebar-logout button{width:100%;padding:11px;background:rgba(35,139,255,.12);color:#cfeaff;border:1px solid rgba(61,178,255,.25);border-radius:10px;cursor:pointer}.sidebar-logout button:hover{background:rgba(35,139,255,.24)}</style>
 
 <style>
-/* Warm beige styling for the generated learning roadmap */
-body { background: #070b16 !important; color: #eaf3ff !important; }
-main .roadmap-card {
-    background: #eadcc8 !important;
-    color: #403326 !important;
-    border: 1px solid #d4bea1 !important;
-}
-main .roadmap-card h2,
-main .roadmap-card h3 { color: #76583d !important; }
-main .roadmap-card p,
-main .roadmap-card strong { color: #493a2b !important; }
-main .roadmap-card .lesson {
-    background: #f5ecdf !important;
-    border: 1px solid #dfcbb1 !important;
-    color: #493a2b !important;
-}
-main .roadmap-card .lesson h3 { color: #76583d !important; }
-main .roadmap-card .lesson p { color: #554431 !important; }
+<style>
+/* Explicitly override the shared dark card theme for the generated roadmap. */
+main .roadmap-card, main .roadmap-card.card { background:#eadcc8 !important; color:#403326 !important; border-color:#d4bea1 !important; }
+main .roadmap-card h2, main .roadmap-card h3 { color:#76583d !important; }
+main .roadmap-card p, main .roadmap-card strong { color:#493a2b !important; }
+main .roadmap-card .lesson { background:#f5ecdf !important; color:#493a2b !important; border:1px solid #dfcbb1 !important; }
+main .roadmap-card .lesson h3 { color:#76583d !important; }
+main .roadmap-card .lesson p { color:#554431 !important; }
 </style>
 </head>
 
@@ -118,11 +108,11 @@ main .roadmap-card .lesson p { color: #554431 !important; }
         <p><strong>Available time:</strong> {{ duration }}</p>
     </section>
 
-    <section class="card">
+    <section class="card roadmap-card" style="background:#eadcc8 !important;color:#403326 !important;border:1px solid #d4bea1 !important;">
         <h2>Your learning roadmap</h2>
 
         {% for lesson in lessons %}
-        <div class="lesson">
+        <div class="lesson" style="background:#f5ecdf !important;color:#493a2b !important;border:1px solid #dfcbb1 !important;">
             <h3>{{ lesson.title }}</h3>
             <p>{{ lesson.description }}</p>
         </div>
