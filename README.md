@@ -1,5 +1,9 @@
 # AI Personal Tutor with Smart Study Tracker 🎓
 
+## 🌐 Live Demo
+
+Try the deployed application: https://ai-personal-tutor-40xz.onrender.com
+
 ## 📌 Project Overview
 
 AI Personal Tutor with Smart Study Tracker is an AI-powered learning application designed to make studying more interactive, organised and personalised.
