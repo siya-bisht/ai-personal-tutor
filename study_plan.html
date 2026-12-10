@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Plans | TutorAI</title>
+<link rel="stylesheet" href="/static/tutorai.css">
+<style>
+.plan-form { max-width: 760px; margin: 56px auto 40px; padding: 34px; }
+.plan-form label { display:block; margin:20px 0 8px; font-weight:700; color:#c1cee2; }
+.plan-form input, .plan-form select { width:100%; padding:14px; }
+.plan-form button { width:100%; padding:15px; margin-top:26px; }
+.plan-intro { color:#9aacc8; line-height:1.7; }
+@media(max-width:760px) { .plan-form { margin:24px 16px; padding:22px; } }
+</style>
+</head>
+<body>
+<nav class="app-sidebar" aria-label="Main navigation">
+  <div class="app-brand"><span class="app-brand-mark">✦</span> TutorAI</div>
+  <div class="app-nav-label">Workspace</div>
+  <a href="/">⌂ <span>Dashboard</span></a>
+  <a href="/tutor">✧ <span>AI Tutor</span></a>
+  <a href="/tracker">◷ <span>Study Tracker</span></a>
+  <a href="/plan" class="active">▤ <span>Study Plans</span></a>
+  <a href="/flashcards">▣ <span>Smart Flashcards</span></a>
+  <a href="/resources">↗ <span>Learning Resources</span></a>
+  <div class="sidebar-foot">Your personal learning workspace<br>Learn at your own pace.</div>
+</nav>
+<main class="plan-form form-card">
+  <div class="tag">✦ Your learning journey</div>
+  <h1>Create your study plan</h1>
+  <p class="plan-intro">Set a learning goal and TutorAI will build a roadmap around your current level and available time.</p>
+  <form action="/plan" method="POST">
+    <label for="goal">What do you want to learn?</label>
+    <input type="text" id="goal" name="goal" placeholder="e.g. Python, SQL, Machine Learning" maxlength="200" required>
+    <label for="level">Your current level</label>
+    <select id="level" name="level" required>
+      <option value="">Choose your level</option>
+      <option value="Beginner">Beginner</option>
+      <option value="Intermediate">Intermediate</option>
+      <option value="Advanced">Advanced</option>
+    </select>
+    <label for="duration">How many days do you have?</label>
+    <input type="number" id="duration" name="duration" min="1" max="3650" placeholder="e.g. 30" required>
+    <button type="submit">Generate my study plan →</button>
+  </form>
+</main>
+</body>
+</html>
