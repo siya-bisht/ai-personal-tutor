@@ -35,7 +35,8 @@ def load_user(user_id):
 
 # ---------------- CONFIGURATION ----------------
 
-DATABASE = Path(app.root_path) / "study_tracker.db"
+DATABASE = Path(os.environ.get("DATABASE_PATH", str(Path(app.root_path) / "study_tracker.db")))
+DATABASE.parent.mkdir(parents=True, exist_ok=True)
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 OLLAMA_MODEL = "llama3.2:3b"
