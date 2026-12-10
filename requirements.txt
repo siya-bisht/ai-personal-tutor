@@ -2,3 +2,4 @@ Flask
 requests
 gunicorn
 Flask-Login
+psycopg[binary]>=3.2,<4
