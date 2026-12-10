@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, redirect
+from flask import Flask, render_template, request, jsonify, redirect, url_for, flash
 from pathlib import Path
 from datetime import date, timedelta
 import sqlite3
@@ -6,10 +6,29 @@ import requests
 import uuid
 import os
 import json
+import re
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from urllib.parse import quote_plus
 
 # HTML files are currently stored in the repository root.
 app = Flask(__name__, template_folder=".")
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-this-secret-key")
+login_manager = LoginManager()
+login_manager.login_view = "login"
+login_manager.login_message = "Please log in to access your learning workspace."
+login_manager.init_app(app)
+
+class User(UserMixin):
+    def __init__(self, user_id, name, email):
+        self.id = str(user_id)
+        self.name = name
+        self.email = email
+
+@login_manager.user_loader
+def load_user(user_id):
+    with get_db() as db:
+        row = db.execute("SELECT id, name, email FROM users WHERE id = ?", (user_id,)).fetchone()
+    return User(row["id"], row["name"], row["email"]) if row else None
 
 # ---------------- CONFIGURATION ----------------
 
@@ -74,16 +93,30 @@ def get_db():
 def init_db():
     with get_db() as db:
         db.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        db.execute("""
             CREATE TABLE IF NOT EXISTS study_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
                 subject TEXT NOT NULL,
                 topic TEXT NOT NULL,
                 study_date TEXT NOT NULL,
                 minutes INTEGER NOT NULL,
                 status TEXT NOT NULL,
-                notes TEXT DEFAULT ''
+                notes TEXT DEFAULT '',
+                FOREIGN KEY (user_id) REFERENCES users(id)
             )
         """)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(study_logs)").fetchall()}
+        if "user_id" not in columns:
+            db.execute("ALTER TABLE study_logs ADD COLUMN user_id INTEGER REFERENCES users(id)")
 
 
 # Initialize the database when Gunicorn imports this application.
@@ -94,12 +127,77 @@ init_db()
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    if current_user.is_authenticated:
+        return redirect(url_for("tracker"))
+    return redirect(url_for("login"))
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for("tracker"))
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        if not name or len(name) > 80:
+            flash("Please enter your name (up to 80 characters).", "error")
+        elif not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", email) or len(email) > 254:
+            flash("Please enter a valid email address.", "error")
+        elif len(password) < 8 or len(password) > 128:
+            flash("Your password must be between 8 and 128 characters.", "error")
+        elif password != confirm_password:
+            flash("The passwords do not match.", "error")
+        else:
+            from werkzeug.security import generate_password_hash
+            try:
+                with get_db() as db:
+                    cursor = db.execute(
+                        "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                        (name, email, generate_password_hash(password))
+                    )
+                    user_id = cursor.lastrowid
+                login_user(User(user_id, name, email))
+                flash("Your account has been created. Welcome to TutorAI!", "success")
+                return redirect(url_for("tracker"))
+            except sqlite3.IntegrityError:
+                flash("An account with this email already exists. Please log in.", "error")
+    return render_template("register.html")
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("tracker"))
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        with get_db() as db:
+            row = db.execute(
+                "SELECT id, name, email, password_hash FROM users WHERE email = ? COLLATE NOCASE",
+                (email,)
+            ).fetchone()
+        from werkzeug.security import check_password_hash
+        if row and check_password_hash(row["password_hash"], password):
+            login_user(User(row["id"], row["name"], row["email"]))
+            next_url = request.args.get("next", "")
+            if next_url.startswith("/") and not next_url.startswith("//"):
+                return redirect(next_url)
+            return redirect(url_for("tracker"))
+        flash("Incorrect email or password. Please try again.", "error")
+    return render_template("login.html")
+
+@app.route("/logout", methods=["POST"])
+@login_required
+def logout():
+    logout_user()
+    flash("You have been logged out.", "success")
+    return redirect(url_for("login"))
 
 
 # ---------------- STUDY TRACKER ----------------
 
 @app.route("/tracker", methods=["GET", "POST"])
+@login_required
 def tracker():
     today = date.today()
 
@@ -136,9 +234,9 @@ def tracker():
         with get_db() as db:
             db.execute("""
                 INSERT INTO study_logs
-                (subject, topic, study_date, minutes, status, notes)
-                VALUES (?, ?, ?, ?, ?, ?)
-            """, (subject, topic, study_date, minutes, status, notes))
+                (user_id, subject, topic, study_date, minutes, status, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (current_user.id, subject, topic, study_date, minutes, status, notes))
 
         return redirect("/tracker")
 
@@ -147,27 +245,28 @@ def tracker():
 
     with get_db() as db:
         total_minutes = db.execute("""
-            SELECT COALESCE(SUM(minutes), 0) FROM study_logs
-        """).fetchone()[0]
+            SELECT COALESCE(SUM(minutes), 0) FROM study_logs WHERE user_id = ?
+        """, (current_user.id,)).fetchone()[0]
 
         completed_count = db.execute("""
-            SELECT COUNT(*) FROM study_logs WHERE status = 'Completed'
-        """).fetchone()[0]
+            SELECT COUNT(*) FROM study_logs WHERE user_id = ? AND status = 'Completed'
+        """, (current_user.id,)).fetchone()[0]
 
         weekly_minutes = db.execute("""
             SELECT COALESCE(SUM(minutes), 0)
             FROM study_logs
-            WHERE study_date >= ? AND study_date <= ?
-        """, (week_start, today_string)).fetchone()[0]
+            WHERE user_id = ? AND study_date >= ? AND study_date <= ?
+        """, (current_user.id, week_start, today_string)).fetchone()[0]
 
         revision_count = db.execute("""
-            SELECT COUNT(*) FROM study_logs WHERE status = 'Need revision'
-        """).fetchone()[0]
+            SELECT COUNT(*) FROM study_logs WHERE user_id = ? AND status = 'Need revision'
+        """, (current_user.id,)).fetchone()[0]
 
         logs = db.execute("""
             SELECT * FROM study_logs
+            WHERE user_id = ?
             ORDER BY study_date DESC, id DESC
-        """).fetchall()
+        """, (current_user.id,)).fetchall()
 
     return render_template(
         "tracker.html",
@@ -183,15 +282,17 @@ def tracker():
 # ---------------- DELETE STUDY SESSION ----------------
 
 @app.route("/tracker/delete/<int:log_id>", methods=["POST"])
+@login_required
 def delete_study_session(log_id):
     with get_db() as db:
-        db.execute("DELETE FROM study_logs WHERE id = ?", (log_id,))
+        db.execute("DELETE FROM study_logs WHERE id = ? AND user_id = ?", (log_id, current_user.id))
     return redirect("/tracker")
 
 
 # ---------------- AI TUTOR PAGE ----------------
 
 @app.route("/tutor")
+@login_required
 def tutor():
     return render_template("tutor.html")
 
@@ -199,6 +300,7 @@ def tutor():
 # ---------------- AI CHAT API ----------------
 
 @app.route("/chat", methods=["POST"])
+@login_required
 def chat():
     data = request.get_json(silent=True) or {}
     question = data.get("question", "")
@@ -278,6 +380,7 @@ def get_learning_resources(subject):
 # ---------------- LEARNING RESOURCES ----------------
 
 @app.route("/resources", methods=["GET", "POST"])
+@login_required
 def resources():
     subject = ""
     resources_list = []
@@ -297,6 +400,7 @@ def resources():
 # ---------------- SMART FLASHCARDS ----------------
 
 @app.route("/flashcards")
+@login_required
 def flashcards():
     return render_template("flashcards.html")
 
@@ -304,6 +408,7 @@ def flashcards():
 # ---------------- STUDY PLAN ----------------
 
 @app.route("/plan", methods=["GET", "POST"])
+@login_required
 def create_plan():
     if request.method == "GET":
         return render_template("study_plan.html")
@@ -393,6 +498,7 @@ def create_plan():
 # ---------------- FLASHCARD GENERATION API ----------------
 
 @app.route("/generate-flashcards", methods=["POST"])
+@login_required
 def generate_flashcards():
     data = request.get_json(silent=True) or {}
 
