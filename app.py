@@ -303,8 +303,11 @@ def flashcards():
 
 # ---------------- STUDY PLAN ----------------
 
-@app.route("/plan", methods=["POST"])
+@app.route("/plan", methods=["GET", "POST"])
 def create_plan():
+    if request.method == "GET":
+        return redirect("/#study-plan")
+
     goal = request.form.get("goal", "").strip()
     level = request.form.get("level", "")
     duration_input = request.form.get("duration", "").strip()
