@@ -123,7 +123,8 @@
             main { margin-top: 20px; }
         }
     </style>
-    <link rel="stylesheet" href="/static/tutorai.css">\n</head>
+    <link rel="stylesheet" href="/static/tutorai.css">\n<style>.sidebar-logout{margin-top:auto}.sidebar-logout button{width:100%;padding:11px;background:rgba(35,139,255,.12);color:#cfeaff;border:1px solid rgba(61,178,255,.25);border-radius:10px;cursor:pointer}.sidebar-logout button:hover{background:rgba(35,139,255,.24)}</style>
+</head>
 
 <body>\n<nav class="app-sidebar" aria-label="Main navigation">
   <div class="app-brand"><span class="app-brand-mark">✦</span> TutorAI</div>
@@ -134,7 +135,8 @@
   <a href="/plan" class="">▤ <span>Study Plans</span></a>
   <a href="/flashcards" class="">▣ <span>Smart Flashcards</span></a>
   <a href="/resources" class="">↗ <span>Learning Resources</span></a>
-  <div class="sidebar-foot">Your personal learning workspace<br>Learn at your own pace.</div>
+  <div class="sidebar-foot">Signed in as {{ current_user.email }}</div>
+  <form method="POST" action="/logout" class="sidebar-logout"><button type="submit">Log out</button></form>
 </nav>
 <header>
     <h1>📚 Smart Study Tracker</h1>
