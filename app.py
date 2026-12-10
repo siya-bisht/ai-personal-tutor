@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import sqlite3
 import requests
 import uuid
+import os
 import json
 from urllib.parse import quote_plus
 
@@ -16,6 +17,50 @@ DATABASE = Path(app.root_path) / "study_tracker.db"
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 OLLAMA_MODEL = "llama3.2:3b"
+
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
+
+
+def get_ai_response(messages, json_mode=False, timeout=120):
+    """Use Groq when configured on the host; otherwise keep local Ollama."""
+    groq_api_key = os.environ.get("GROQ_API_KEY")
+
+    if groq_api_key:
+        payload = {
+            "model": GROQ_MODEL,
+            "messages": messages,
+            "temperature": 0.4,
+            "max_completion_tokens": 2048
+        }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+
+        response = requests.post(
+            GROQ_API_URL,
+            headers={
+                "Authorization": f"Bearer {groq_api_key}",
+                "Content-Type": "application/json"
+            },
+            json=payload,
+            timeout=timeout
+        )
+        response.raise_for_status()
+        result = response.json()
+        return result.get("choices", [{}])[0].get("message", {}).get("content", "")
+
+    # Local development continues to use the existing Ollama setup.
+    payload = {
+        "model": OLLAMA_MODEL,
+        "messages": messages,
+        "stream": False
+    }
+    if json_mode:
+        payload["format"] = "json"
+
+    response = requests.post(OLLAMA_URL, json=payload, timeout=timeout)
+    response.raise_for_status()
+    return response.json().get("message", {}).get("content", "")
 
 
 # ---------------- DATABASE ----------------
@@ -164,29 +209,20 @@ def chat():
     question = question.strip()
 
     try:
-        response = requests.post(
-            OLLAMA_URL,
-            json={
-                "model": OLLAMA_MODEL,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are TutorAI, a helpful and friendly "
-                            "study assistant. Explain concepts clearly "
-                            "and simply."
-                        )
-                    },
-                    {"role": "user", "content": question}
-                ],
-                "stream": False
-            },
+        reply = get_ai_response(
+            [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are TutorAI, a helpful and friendly "
+                        "study assistant. Explain concepts clearly "
+                        "and simply."
+                    )
+                },
+                {"role": "user", "content": question}
+            ],
             timeout=120
         )
-        response.raise_for_status()
-
-        result = response.json()
-        reply = result.get("message", {}).get("content", "")
 
         if not reply:
             return jsonify({"error": "The AI returned an empty response."}), 502
@@ -400,26 +436,17 @@ Do not include markdown or explanations outside the JSON.
 """
 
     try:
-        response = requests.post(
-            OLLAMA_URL,
-            json={
-                "model": OLLAMA_MODEL,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": "You are TutorAI. Create accurate, clear educational flashcards."
-                    },
-                    {"role": "user", "content": prompt}
-                ],
-                "format": "json",
-                "stream": False
-            },
+        content = get_ai_response(
+            [
+                {
+                    "role": "system",
+                    "content": "You are TutorAI. Create accurate, clear educational flashcards."
+                },
+                {"role": "user", "content": prompt}
+            ],
+            json_mode=True,
             timeout=180
         )
-        response.raise_for_status()
-
-        result = response.json()
-        content = result.get("message", {}).get("content", "")
         flashcard_data = json.loads(content)
         cards = flashcard_data.get("cards", [])
 
